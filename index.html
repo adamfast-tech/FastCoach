@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastCoach - Biomécanique & Mouvements Articulaires</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: #e2e8f0;
+        }
+        .font-display {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .neon-text {
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        .movement-card {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(30, 41, 59, 0.9) 100%);
+            border-left: 4px solid #38bdf8;
+        }
+        .exercise-item {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            transition: all 0.2s;
+        }
+        .exercise-item:hover {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: #38bdf8;
+        }
+        .joint-icon {
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, #38bdf8 0%, #818cf8 100%);
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(56, 189, 248, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(56, 189, 248, 0.6); }
+        }
+        .pulse-glow {
+            animation: pulse-glow 2s infinite;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .flip-card {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+        .quiz-option {
+            transition: all 0.2s;
+        }
+        .quiz-option:hover {
+            background: rgba(56, 189, 248, 0.2);
+            transform: scale(1.02);
+        }
+        .quiz-option.correct {
+            background: rgba(34, 197, 94, 0.3);
+            border-color: #22c55e;
+        }
+        .quiz-option.wrong {
+            background: rgba(239, 68, 68, 0.3);
+            border-color: #ef4444;
+        }
+    </style>
+</head>
+<body class="min-h-screen overflow-x-hidden">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-panel border-b border-slate-700/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center pulse-glow">
+                        <span class="text-white font-bold text-xl">C</span>
+                    </div>
+                    <span class="font-display text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+                        FastCoach
+                    </span>
+                </div>
+                <div class="hidden md:flex space-x-8">
+                    <button onclick="showSection('explorer')" class="nav-btn text-cyan-400 font-semibold hover:text-cyan-300 transition">Explorer</button>
+                    <button onclick="showSection('quiz')" class="nav-btn text-slate-400 font-semibold hover:text-cyan-300 transition">Mode Quiz</button>
+                    <button onclick="showSection('revision')" class="nav-btn text-slate-400 font-semibold hover:text-cyan-300 transition">Fiches Révision</button>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="text-xs text-slate-400">Progression</div>
+                    <div class="w-32 h-2 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="global-progress" class="progress-bar h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-20 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+
+        <!-- Header -->
+        <header class="text-center mb-12 mt-8">
+            <h1 class="font-display text-5xl md:text-6xl font-black mb-4 neon-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 bg-clip-text text-transparent">
+                BIOMÉCANIQUE DU MOUVEMENT
+            </h1>
+            <p class="text-xl text-slate-400 max-w-3xl mx-auto">
+                Maîtrisez les mouvements articulaires et leurs exercices pour votre certification coaching fitness
+            </p>
+            <div class="mt-6 flex justify-center gap-4 flex-wrap">
+                <span class="px-4 py-2 rounded-full bg-slate-800 border border-cyan-500/30 text-cyan-400 text-sm font-semibold">
+                    📚 Formation CPF
+                </span>
+                <span class="px-4 py-2 rounded-full bg-slate-800 border border-purple-500/30 text-purple-400 text-sm font-semibold">
+                    🏋️ Fitness Coaching
+                </span>
+                <span class="px-4 py-2 rounded-full bg-slate-800 border border-green-500/30 text-green-400 text-sm font-semibold">
+                    🎯 Certification
+                </span>
+            </div>
+        </header>
+
+        <!-- Explorer Section -->
+        <div id="explorer-section" class="space-y-8">
+            
+            <!-- Filter Tabs -->
+            <div class="flex flex-wrap justify-center gap-2 mb-8">
+                <button onclick="filterJoints('all')" class="filter-btn active px-6 py-2 rounded-full bg-cyan-500 text-white font-semibold transition hover:scale-105" data-filter="all">Tout</button>
+                <button onclick="filterJoints('inferior')" class="filter-btn px-6 py-2 rounded-full bg-slate-800 text-slate-400 font-semibold transition hover:scale-105 border border-slate-700" data-filter="inferior">Membres Inférieurs</button>
+                <button onclick="filterJoints('superior')" class="filter-btn px-6 py-2 rounded-full bg-slate-800 text-slate-400 font-semibold transition hover:scale-105 border border-slate-700" data-filter="superior">Membres Supérieurs</button>
+                <button onclick="filterJoints('trunk')" class="filter-btn px-6 py-2 rounded-full bg-slate-800 text-slate-400 font-semibold transition hover:scale-105 border border-slate-700" data-filter="trunk">Tronc & Rachis</button>
+            </div>
+
+            <!-- Content Grid -->
+            <div id="joints-container" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Content injected by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Quiz Section (Hidden by default) -->
+        <div id="quiz-section" class="hidden space-y-8">
+            <div class="glass-panel rounded-2xl p-8 max-w-3xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="font-display text-3xl font-bold text-cyan-400">Mode Quiz</h2>
+                    <div class="text-slate-400">Score: <span id="quiz-score" class="text-cyan-400 font-bold text-xl">0</span>/10</div>
+                </div>
+                <div id="quiz-container" class="space-y-6">
+                    <!-- Quiz content injected by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Revision Section (Hidden by default) -->
+        <div id="revision-section" class="hidden space-y-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="revision-grid">
+                <!-- Revision cards injected by JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Database of all joints, movements and exercises
+        const jointData = [
+            // MEMBRES INFÉRIEURS
+            {
+                id: 'pied',
+                name: 'Pied & Doigts',
+                category: 'inferior',
+                icon: '🦶',
+                movements: [
+                    {
+                        name: 'Flexion Plantaire',
+                        description: 'Pointe les orteils vers le sol (comme sur la pointe des pieds)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Relevés sur les pointes debout (mollets debout)',
+                            'Flexion plantaire assis avec élastique',
+                            'Marche sur les pointes (30 secondes)'
+                        ]
+                    },
+                    {
+                        name: 'Dorsiflexion',
+                        description: 'Ramène les orteils vers le tibia (comme pour marcher sur les talons)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Marche sur les talons',
+                            'Dorsiflexion assis avec bande élastique',
+                            'Squat profond (mobilisation cheville)'
+                        ]
+                    },
+                    {
+                        name: 'Inversion',
+                        description: 'Plante du pied tournée vers l\'intérieur (varus)',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Marche avec pieds tournés en dedans',
+                            'Inversion active assis sans appui',
+                            'Équilibre unipodal avec inversion contrôlée'
+                        ]
+                    },
+                    {
+                        name: 'Éversion',
+                        description: 'Plante du pied tournée vers l\'extérieur (valgus)',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Marche avec pieds tournés en dehors',
+                            'Éversion active avec élastique',
+                            'Squat avec éversion contrôlée du pied'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'cheville',
+                name: 'Cheville (Tibio-tarsienne)',
+                category: 'inferior',
+                icon: '🔹',
+                movements: [
+                    {
+                        name: 'Flexion Dorsale',
+                        description: 'Rapproche le dos du pied vers le tibia (20-30°)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Fente avec poussée du genou vers l\'avant (mobilité)',
+                            'Squat profond avec talons au sol',
+                            'Mobilité cheville mur (genou au mur)'
+                        ]
+                    },
+                    {
+                        name: 'Flexion Plantaire',
+                        description: 'Éloigne le dos du pied du tibia (50°)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Relevés sur les pointes à la machine',
+                            'Relevés unipodal avec haltère',
+                            'Mollets debout à la presse'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'genou',
+                name: 'Genou',
+                category: 'inferior',
+                icon: '🦵',
+                movements: [
+                    {
+                        name: 'Flexion',
+                        description: 'Rapproche le mollet de la cuisse (fermer l\'angle)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Curl jambes allongé à la machine',
+                            'Curl jambes assis (ischios)',
+                            'Nordic curl (négatif ischio)'
+                        ]
+                    },
+                    {
+                        name: 'Extension',
+                        description: 'Éloigne le mollet de la cuisse (ouvrir l\'angle)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Leg extension à la machine',
+                            'Squat (phase concentrique)',
+                            'Presse à cuisses (extension finale)'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'hanche',
+                name: 'Hanche (Coxo-fémorale)',
+                category: 'inferior',
+                icon: '🦴',
+                movements: [
+                    {
+                        name: 'Flexion',
+                        description: 'Rapproche la cuisse du tronc (jambe vers l\'avant)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Leg raise allongé (relevé de jambe)',
+                            'Mountain climbers',
+                            'Flexion de hanche suspendu'
+                        ]
+                    },
+                    {
+                        name: 'Extension',
+                        description: 'Éloigne la cuisse du tronc (jambe vers l\'arrière)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Soulevé de terre (hip hinge)',
+                            'Hyperextension lombaire banc',
+                            'Kickback à la poulie basse'
+                        ]
+                    },
+                    {
+                        name: 'Abduction',
+                        description: 'Écarte la cuisse de l\'axe du corps (latéralement)',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Abducteurs à la machine',
+                            'Abduction debout avec élastique',
+                            'Side lying leg raise (abduction latérale)'
+                        ]
+                    },
+                    {
+                        name: 'Adduction',
+                        description: 'Rapproche la cuisse de l\'axe du corps',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Adducteurs à la machine',
+                            'Adduction debout avec élastique',
+                            'Copenhagen plank (adducteurs isométrique)'
+                        ]
+                    },
+                    {
+                        name: 'Rotation Externe',
+                        description: 'Rotation de la hanche vers l\'extérieur (orteils vers l\'extérieur)',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Clam shell (coquillage) avec élastique',
+                            'Rotation externe à la poulie basse',
+                            'Fire hydrant (chien au pilier)'
+                        ]
+                    },
+                    {
+                        name: 'Rotation Interne',
+                        description: 'Rotation de la hanche vers l\'intérieur (orteils vers l\'intérieur)',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Rotation interne à la poulie basse',
+                            'Rotation interne couché latéral',
+                            'Squat sumo (rotation interne forcée)'
+                        ]
+                    },
+                    {
+                        name: 'Circumduction',
+                        description: 'Mouvement circulaire combinant flex/ext/abd/add',
+                        plane: 'Multi-plans',
+                        exercises: [
+                            'Cercles de hanche debout',
+                            'Cercles de hanche au sol (quadrupédie)',
+                            'Hip CAR (Controlled Articular Rotation)'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'bassin',
+                name: 'Bassin & Sacro-iliaque',
+                category: 'inferior',
+                icon: '⚫',
+                movements: [
+                    {
+                        name: 'Antéversion',
+                        description: 'Rotation vers l\'avant (creuser les reins)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Pelvic tilt antérieur actif',
+                            'Pont de hanche (accentuation antéversion)',
+                            'Superman (extension lombaire)'
+                        ]
+                    },
+                    {
+                        name: 'Rétroversion',
+                        description: 'Rotation vers l\'arrière (rentrer le bassin)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Pelvic tilt postérieur (hollow body)',
+                            'Planche abdominale (retenue)',
+                            'Dead bug avec maintien rétroversion'
+                        ]
+                    },
+                    {
+                        name: 'Inclinaison Latérale',
+                        description: 'Élévation d\'une hanche sur l\'autre',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Side bend avec haltère',
+                            'Inclinaison latérale du bassin debout',
+                            'Qadratus lumborum stretch latéral'
+                        ]
+                    },
+                    {
+                        name: 'Rotation du Bassin',
+                        description: 'Rotation horizontale du bassin',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Rotation du bassin en suspension',
+                            'Russian twist (rotation contrôlée)',
+                            'Rotation debout avec élastique'
+                        ]
+                    }
+                ]
+            },
+
+            // TRONC & RACHIS
+            {
+                id: 'rachis-lombaire',
+                name: 'Rachis Lombaire',
+                category: 'trunk',
+                icon: '📍',
+                movements: [
+                    {
+                        name: 'Flexion',
+                        description: 'Rapproche le sternum du pubis (arrondir le dos)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Crunch abdominal',
+                            'Flexion lombaire au banc à lombaires',
+                            'Good morning (flexion contrôlée)'
+                        ]
+                    },
+                    {
+                        name: 'Extension',
+                        description: 'Cambrure lombaire (creuser les reins)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Extension lombaire au banc',
+                            'Superman (vol face au sol)',
+                            'Hyperextension lombaire machine'
+                        ]
+                    },
+                    {
+                        name: 'Rotation',
+                        description: 'Rotation du tronc sur l\'axe vertical',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Russian twist avec médecine ball',
+                            'Rotation lombaire au banc à 45°',
+                            'Bird dog avec rotation'
+                        ]
+                    },
+                    {
+                        name: 'Latéroflexion',
+                        description: 'Inclinaison latérale du tronc',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Side bend latéral',
+                            'Flexion latérale au banc à lombaires',
+                            'Élévation latérale du buste (side crunch)'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'rachis-dorsal',
+                name: 'Rachis Dorsal (Thoracique)',
+                category: 'trunk',
+                icon: '📎',
+                movements: [
+                    {
+                        name: 'Flexion',
+                        description: 'Rapproche le menton du sternum (cyphose)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Cat-cow (phase chat)',
+                            'Thoracic curl sur foam roller',
+                            'Crunch avec accent thoracique'
+                        ]
+                    },
+                    {
+                        name: 'Extension',
+                        description: 'Ouvrir la cage thoracique (cambrure dorsale)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Extension thoracique sur foam roller',
+                            'Cobra ou Sphinx (yoga)',
+                            'Thoracic bridge (pont thoracique)'
+                        ]
+                    },
+                    {
+                        name: 'Rotation',
+                        description: 'Rotation des vertèbres thoraciques',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Thread the needle (yoga)',
+                            'Rotation thoracique ouverture livre',
+                            'Rotations debout avec baton'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'rachis-cervical',
+                name: 'Rachis Cervical (Cou)',
+                category: 'trunk',
+                icon: '🦒',
+                movements: [
+                    {
+                        name: 'Flexion',
+                        description: 'Baisse la tête vers l\'avant (menton vers sternum)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Flexion cervicale contre résistance main',
+                            'Flexion avec appareil de renforcement cervical',
+                            'Chin tuck (tuck avec maintien)'
+                        ]
+                    },
+                    {
+                        name: 'Extension',
+                        description: 'Renverse la tête en arrière',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Extension cervicale contre résistance',
+                            'Look up (regard vers le plafond)',
+                            'Extension avec charge (harnais)'
+                        ]
+                    },
+                    {
+                        name: 'Rotation',
+                        description: 'Tourne la tête gauche/droite',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Rotation cervicale avec élastique',
+                            'Look over shoulder (regard épaule)',
+                            'Rotation contre résistance manuelle'
+                        ]
+                    },
+                    {
+                        name: 'Latéroflexion',
+                        description: 'Incline la tête sur le côté (oreille vers épaule)',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Side neck stretch avec charge',
+                            'Latéroflexion contre résistance',
+                            'Étirement scalènes latéral'
+                        ]
+                    }
+                ]
+            },
+
+            // MEMBRES SUPÉRIEURS
+            {
+                id: 'ceinture-scapulaire',
+                name: 'Ceinture Scapulaire (Omoplate)',
+                category: 'superior',
+                icon: '🔺',
+                movements: [
+                    {
+                        name: 'Élévation',
+                        description: 'Haussement d\'épaules (montée des omoplates)',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Shrug (haussement) avec haltères',
+                            'Shrug à la barre',
+                            'Farmer walk (marche fermier)'
+                        ]
+                    },
+                    {
+                        name: 'Dépression',
+                        description: 'Descente des omoplates (enfoncement)',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Dips (mouvement de dépression)',
+                            'Pull over (accent dépression)',
+                            'Dead hang (suspension active dépression)'
+                        ]
+                    },
+                    {
+                        name: 'Protraction',
+                        description: 'Écartement des omoplates (séparation des omoplates)',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Push up plus (avec plus de protraction)',
+                            'Punching avec élastique',
+                            'Serratus wall slide'
+                        ]
+                    },
+                    {
+                        name: 'Rétraction',
+                        description: 'Rapprochement des omoplates (serrage)',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Rowing (tirage horizontal)',
+                            'Face pull à la poulie',
+                            'Rétraction scapulaire avec élastique'
+                        ]
+                    },
+                    {
+                        name: 'Rotation Supérieure',
+                        description: 'Rotation vers le haut (mouvement d\'abduction)',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Y raise (élévation en Y)',
+                            'Overhead reach (port au dessus)',
+                            'Wall slide avec rotation supérieure'
+                        ]
+                    },
+                    {
+                        name: 'Rotation Inférieure',
+                        description: 'Rotation vers le bas (retour position basse)',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Lat pull down (accent rotation inf)',
+                            'Rowing haut avec rotation',
+                            'Tirage menton avec rotation'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'epaule',
+                name: 'Épaule (Huméro-scapulaire)',
+                category: 'superior',
+                icon: '💪',
+                movements: [
+                    {
+                        name: 'Antépulsion (Flexion)',
+                        description: 'Lève le bras vers l\'avant',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Élévation antérieure haltères',
+                            'Front raise à la barre',
+                            'Port de kettlebell (marche)'
+                        ]
+                    },
+                    {
+                        name: 'Rétropulsion (Extension)',
+                        description: 'Renvoie le bras vers l\'arrière',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Rétropulsion à la poulie basse',
+                            'Pull over couché',
+                            'Swing kettlebell (phase rétropulsion)'
+                        ]
+                    },
+                    {
+                        name: 'Abduction',
+                        description: 'Écarte le bras du corps (latéralement)',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Élévation latérale haltères',
+                            'Oiseau (élévation latérale penché)',
+                            'Abduction à la machine'
+                        ]
+                    },
+                    {
+                        name: 'Adduction',
+                        description: 'Rapproche le bras du corps',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Pull up (phase adduction)',
+                            'Croisement des bras aux poulies',
+                            'Rowing avec accent adduction'
+                        ]
+                    },
+                    {
+                        name: 'Rotation Externe',
+                        description: 'Rotation du bras vers l\'extérieur (pouce vers l\'ext)',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Rotation externe à la poulie',
+                            'External rotation avec élastique',
+                            'Face down external rotation (T)'
+                        ]
+                    },
+                    {
+                        name: 'Rotation Interne',
+                        description: 'Rotation du bras vers l\'intérieur (pouce vers l\'int)',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Rotation interne à la poulie',
+                            'Internal rotation avec élastique',
+                            'Sleeper stretch (étirement rotation interne)'
+                        ]
+                    },
+                    {
+                        name: 'Circumduction',
+                        description: 'Mouvement circulaire complet',
+                        plane: 'Multi-plans',
+                        exercises: [
+                            'Grand cercle avec haltère léger',
+                            'Arm circles (cercles de bras)',
+                            'Circumduction avec élastique'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'coude',
+                name: 'Coude (Huméro-ulnaire)',
+                category: 'superior',
+                icon: '⚡',
+                movements: [
+                    {
+                        name: 'Flexion',
+                        description: 'Rapproche l\'avant-bras du bras (plier)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Curl biceps barre',
+                            'Curl marteaux (haltères)',
+                            'Curl concentré'
+                        ]
+                    },
+                    {
+                        name: 'Extension',
+                        description: 'Éloigne l\'avant-bras du bras (déplier)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Barre au front (French press)',
+                            'Extension à la poulie haute',
+                            'Dips (accent extension coude)'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'avant-bras',
+                name: 'Avant-bras (Radio-ulnaire)',
+                category: 'superior',
+                icon: '🔧',
+                movements: [
+                    {
+                        name: 'Pronation',
+                        description: 'Rotation paume vers le bas (ou vers l\'arrière)',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Pronation avec barre',
+                            'Pronation avec élastique',
+                            'Sledgehammer rotations'
+                        ]
+                    },
+                    {
+                        name: 'Supination',
+                        description: 'Rotation paume vers le haut (ou vers l\'avant)',
+                        plane: 'Transversal',
+                        exercises: [
+                            'Supination avec haltère',
+                            'Supination avec élastique',
+                            'Rotation externe avec baton'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'poignet',
+                name: 'Poignet (Radio-carpien)',
+                category: 'superior',
+                icon: '✋',
+                movements: [
+                    {
+                        name: 'Flexion',
+                        description: 'Rapproche la paume de l\'avant-bras',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Curl poignet barre',
+                            'Flexion poignet avec haltère',
+                            'Flexion à la machine spécifique'
+                        ]
+                    },
+                    {
+                        name: 'Extension',
+                        description: 'Éloigne le dos de la main de l\'avant-bras',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Extension poignet barre',
+                            'Extension avec haltère',
+                            'Reverse curl (accent extension)'
+                        ]
+                    },
+                    {
+                        name: 'Abduction Radiale (Inclinaison)',
+                        description: 'Dévie le poignet vers le pouce',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Radial deviation avec haltère',
+                            'Marteau latéral',
+                            'Flexion latérale poignet élastique'
+                        ]
+                    },
+                    {
+                        name: 'Adduction Ulnaire',
+                        description: 'Dévie le poignet vers le petit doigt',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Ulnar deviation avec haltère',
+                            'Side hammer curl',
+                            'Adduction avec élastique'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'main',
+                name: 'Main & Doigts',
+                category: 'superior',
+                icon: '👋',
+                movements: [
+                    {
+                        name: 'Flexion des Doigts',
+                        description: 'Courber les doigts (fermer la main)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Presse à main (hand gripper)',
+                            'Flexion doigts avec élastique',
+                            'Suspension barre épaisse'
+                        ]
+                    },
+                    {
+                        name: 'Extension des Doigts',
+                        description: 'Ouvrir les doigts (étendre)',
+                        plane: 'Sagittal',
+                        exercises: [
+                            'Extension doigts avec élastique',
+                            'Extension contre résistance',
+                            'Doigts écartés sur mur'
+                        ]
+                    },
+                    {
+                        name: 'Abduction des Doigts',
+                        description: 'Écarter les doigts entre eux',
+                        plane: 'Frontal',
+                        exercises: [
+                            'Écartement doigts avec élastique',
+                            'Finger spread sur table',
+                            'Abduction avec bande de résistance'
+                        ]
+                    },
+                    {
+                        name: 'Opposition',
+                        description: 'Toucher le pouce aux autres doigts',
+                        plane: 'Multi-plans',
+                        exercises: [
+                            'Opposition avec balle de rééducation',
+                            'Toucher successif des doigts',
+                            'Préhension fine (petits objets)'
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        let currentFilter = 'all';
+        let viewedMovements = new Set();
+        let quizScore = 0;
+        let currentQuizIndex = 0;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderJoints();
+            updateProgress();
+        });
+
+        function renderJoints() {
+            const container = document.getElementById('joints-container');
+            container.innerHTML = '';
+
+            const filtered = currentFilter === 'all' 
+                ? jointData 
+                : jointData.filter(j => j.category === currentFilter);
+
+            filtered.forEach((joint, index) => {
+                const card = createJointCard(joint, index);
+                container.appendChild(card);
+            });
+        }
+
+        function createJointCard(joint, index) {
+            const div = document.createElement('div');
+            div.className = 'glass-panel rounded-2xl overflow-hidden card-hover';
+            div.innerHTML = `
+                <div class="p-6 border-b border-slate-700/50 bg-gradient-to-r from-slate-800 to-slate-900">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-4xl">${joint.icon}</span>
+                            <h3 class="font-display text-2xl font-bold text-white">${joint.name}</h3>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${getCategoryColor(joint.category)}">
+                            ${getCategoryLabel(joint.category)}
+                        </span>
+                    </div>
+                    <p class="text-slate-400 text-sm">${joint.movements.length} mouvements anatomiques</p>
+                </div>
+                <div class="p-6 space-y-4">
+                    ${joint.movements.map((mov, idx) => `
+                        <div class="movement-card rounded-xl p-4 cursor-pointer group" onclick="toggleExercise(this)">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h4 class="font-bold text-cyan-400 text-lg group-hover:text-cyan-300 transition">${mov.name}</h4>
+                                    <p class="text-slate-400 text-sm mt-1">${mov.description}</p>
+                                    <span class="inline-block mt-2 px-2 py-1 rounded bg-slate-800 text-xs text-slate-300 border border-slate-700">
+                                        Plan: ${mov.plane}
+                                    </span>
+                                </div>
+                                <svg class="w-6 h-6 text-cyan-400 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                            <div class="exercise-content hidden mt-4 space-y-2 border-t border-slate-700/50 pt-4">
+                                <p class="text-sm font-semibold text-slate-300 mb-3">🏋️ Exercices recommandés :</p>
+                                ${mov.exercises.map((ex, i) => `
+                                    <div class="exercise-item rounded-lg p-3 flex items-center space-x-3" onclick="markAsViewed('${joint.id}-${mov.name}', event)">
+                                        <span class="flex-shrink-0 w-8 h-8 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold text-sm">${i + 1}</span>
+                                        <span class="text-slate-300 text-sm">${ex}</span>
+                                        <div class="ml-auto">
+                                            <input type="checkbox" class="w-4 h-4 rounded border-slate-600 text-cyan-500 focus:ring-cyan-500 bg-slate-700"
+                                                onchange="updateProgress()" 
+                                                data-key="${joint.id}-${mov.name}-${i}">
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            return div;
+        }
+
+        function toggleExercise(element) {
+            const content = element.querySelector('.exercise-content');
+            const arrow = element.querySelector('svg');
+            
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                arrow.style.transform = 'rotate(180deg)';
+                // Mark movement as viewed for progress
+                const movementName = element.querySelector('h4').textContent;
+                const jointName = element.closest('.glass-panel').querySelector('h3').textContent;
+                viewedMovements.add(`${jointName}-${movementName}`);
+            } else {
+                content.classList.add('hidden');
+                arrow.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function markAsViewed(key, event) {
+            event.stopPropagation();
+            viewedMovements.add(key);
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            const checked = document.querySelectorAll('input[type="checkbox"]:checked');
+            const progress = checkboxes.length > 0 ? (checked.length / checkboxes.length) * 100 : 0;
+            document.getElementById('global-progress').style.width = `${progress}%`;
+        }
+
+        function getCategoryColor(cat) {
+            const colors = {
+                'inferior': 'bg-blue-500/20 text-blue-400 border border-blue-500/30',
+                'superior': 'bg-purple-500/20 text-purple-400 border border-purple-500/30',
+                'trunk': 'bg-green-500/20 text-green-400 border border-green-500/30'
+            };
+            return colors[cat] || 'bg-slate-500/20 text-slate-400';
+        }
+
+        function getCategoryLabel(cat) {
+            const labels = {
+                'inferior': 'Membres Inférieurs',
+                'superior': 'Membres Supérieurs',
+                'trunk': 'Tronc & Rachis'
+            };
+            return labels[cat] || cat;
+        }
+
+        function filterJoints(category) {
+            currentFilter = category;
+            
+            // Update buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === category) {
+                    btn.classList.remove('bg-slate-800', 'text-slate-400', 'border-slate-700');
+                    btn.classList.add('bg-cyan-500', 'text-white');
+                } else {
+                    btn.classList.add('bg-slate-800', 'text-slate-400', 'border-slate-700');
+                    btn.classList.remove('bg-cyan-500', 'text-white');
+                }
+            });
+            
+            renderJoints();
+        }
+
+        function showSection(section) {
+            // Hide all sections
+            document.getElementById('explorer-section').classList.add('hidden');
+            document.getElementById('quiz-section').classList.add('hidden');
+            document.getElementById('revision-section').classList.add('hidden');
+            
+            // Show selected
+            document.getElementById(`${section}-section`).classList.remove('hidden');
+            
+            // Update nav
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-cyan-400');
+                btn.classList.add('text-slate-400');
+            });
+            event.target.classList.remove('text-slate-400');
+            event.target.classList.add('text-cyan-400');
+
+            if (section === 'quiz') initQuiz();
+            if (section === 'revision') initRevision();
+        }
+
+        // Quiz functionality
+        function initQuiz() {
+            quizScore = 0;
+            currentQuizIndex = 0;
+            document.getElementById('quiz-score').textContent = '0';
+            generateQuizQuestion();
+        }
+
+        function generateQuizQuestion() {
+            const container = document.getElementById('quiz-container');
+            
+            // Get random movement
+            const randomJoint = jointData[Math.floor(Math.random() * jointData.length)];
+            const randomMovement = randomJoint.movements[Math.floor(Math.random() * randomJoint.movements.length)];
+            
+            // Generate wrong options
+            const allMovements = jointData.flatMap(j => j.movements.map(m => m.name));
+            const wrongOptions = allMovements
+                .filter(m => m !== randomMovement.name)
+                .sort(() => 0.5 - Math.random())
+                .slice(0, 3);
+            
+            const options = [...wrongOptions, randomMovement.name].sort(() => 0.5 - Math.random());
+            
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <div class="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                        <p class="text-sm text-cyan-400 font-semibold mb-2">Question ${currentQuizIndex + 1}/10</p>
+                        <h3 class="text-xl font-bold text-white mb-4">
+                            Quel est le mouvement décrit ci-dessous ?
+                        </h3>
+                        <p class="text-slate-300 text-lg italic border-l-4 border-cyan-500 pl-4">
+                            "${randomMovement.description}"
+                        </p>
+                        <p class="text-sm text-slate-500 mt-2">Plan: ${randomMovement.plane}</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 gap-3">
+                        ${options.map((opt, idx) => `
+                            <button onclick="checkAnswer(this, '${opt}', '${randomMovement.name}')" 
+                                    class="quiz-option w-full text-left p-4 rounded-xl border border-slate-600 bg-slate-800/50 text-slate-300 hover:text-white font-semibold">
+                                ${String.fromCharCode(65 + idx)}. ${opt}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkAnswer(btn, selected, correct) {
+            const buttons = document.querySelectorAll('.quiz-option');
+            buttons.forEach(b => {
+                b.disabled = true;
+                if (b.textContent.includes(correct)) {
+                    b.classList.add('correct');
+                } else if (b === btn && selected !== correct) {
+                    b.classList.add('wrong');
+                }
+            });
+
+            if (selected === correct) {
+                quizScore++;
+                document.getElementById('quiz-score').textContent = quizScore;
+            }
+
+            setTimeout(() => {
+                currentQuizIndex++;
+                if (currentQuizIndex < 10) {
+                    generateQuizQuestion();
+                } else {
+                    showQuizResult();
+                }
+            }, 1500);
+        }
+
+        function showQuizResult() {
+            const container = document.getElementById('quiz-container');
+            const percentage = (quizScore / 10) * 100;
+            let message = percentage >= 80 ? '🏆 Excellent !' : percentage >= 60 ? '👍 Bien joué !' : '📚 Continuez à réviser';
+            
+            container.innerHTML = `
+                <div class="text-center py-12">
+                    <div class="text-6xl mb-4">${percentage >= 80 ? '🏆' : percentage >= 60 ? '👍' : '📚'}</div>
+                    <h3 class="text-3xl font-bold text-white mb-2">${message}</h3>
+                    <p class="text-xl text-cyan-400 mb-6">Score: ${quizScore}/10 (${percentage}%)</p>
+                    <button onclick="initQuiz()" class="px-8 py-3 bg-cyan-500 hover:bg-cyan-600 text-white rounded-full font-bold transition transform hover:scale-105">
+                        Rejouer
+                    </button>
+                </div>
+            `;
+        }
+
+        // Revision cards
+        function initRevision() {
+            const grid = document.getElementById('revision-grid');
+            grid.innerHTML = '';
+            
+            jointData.forEach(joint => {
+                joint.movements.forEach(mov => {
+                    const card = document.createElement('div');
+                    card.className = 'flip-card h-64 cursor-pointer';
+                    card.innerHTML = `
+                        <div class="flip-card-inner relative w-full h-full">
+                            <div class="flip-card-front absolute w-full h-full glass-panel rounded-xl p-6 flex flex-col justify-center items-center text-center border border-cyan-500/30">
+                                <span class="text-4xl mb-3">${joint.icon}</span>
+                                <h4 class="font-bold text-cyan-400 text-lg mb-2">${mov.name}</h4>
+                                <p class="text-sm text-slate-400">${joint.name}</p>
+                                <p class="text-xs text-slate-500 mt-4">Cliquez pour voir les exercices</p>
+                            </div>
+                            <div class="flip-card-back absolute w-full h-full glass-panel rounded-xl p-6 flex flex-col justify-center border border-purple-500/30 bg-slate-800/90">
+                                <h4 class="font-bold text-purple-400 mb-3 text-center">${mov.name}</h4>
+                                <ul class="space-y-2 text-sm text-slate-300">
+                                    ${mov.exercises.map(ex => `<li class="flex items-start"><span class="text-purple-400 mr-2">•</span>${ex}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    `;
+                    card.onclick = () => card.classList.toggle('flipped');
+                    grid.appendChild(card);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
